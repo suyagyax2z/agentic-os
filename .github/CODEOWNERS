@@ -1,0 +1,6 @@
+/crates/agentd-priv/      @suyagyax2z
+/crates/agent-sandbox/    @suyagyax2z
+/crates/agent-policy/     @suyagyax2z
+/packaging/apparmor/      @suyagyax2z
+/packaging/debian/        @suyagyax2z
+/.github/workflows/       @suyagyax2z
