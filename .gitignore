@@ -1,0 +1,9 @@
+target/
+*.key
+*.pem
+.env
+*.qcow2
+*.vdi
+*.iso
+.vscode/
+.idea/
