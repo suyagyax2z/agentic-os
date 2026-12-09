@@ -1,0 +1,12 @@
+[package]
+name = "agentctl"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+agent-ipc.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+clap.workspace = true
