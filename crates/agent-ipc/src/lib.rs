@@ -45,3 +45,34 @@ pub fn ping_reply(caller_uid: u32) -> Reply {
 
 pub const ERR_INVALID: &str = "org.agenticos.agentd.v1.InvalidRequest";
 pub const ERR_UNKNOWN_METHOD: &str = "org.agenticos.agentd.v1.MethodNotFound";
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ping_reply_contains_expected_fields() {
+        let reply = ping_reply(1000);
+
+        assert!(reply.error.is_none());
+
+        let parameters = reply.parameters.expect("Ping should return parameters");
+
+        assert_eq!(parameters["daemon_version"], "0.1.0-mock");
+        assert_eq!(parameters["api_versions"][0], "v1");
+        assert_eq!(parameters["caller_uid"], 1000);
+    }
+
+    #[test]
+    fn successful_reply_serializes_and_deserializes() {
+        let reply = ping_reply(1000);
+
+        let encoded = serde_json::to_string(&reply).expect("Reply should serialize");
+
+        let decoded: Reply = serde_json::from_str(&encoded).expect("Reply should deserialize");
+
+        let parameters = decoded.parameters.expect("Parameters should exist");
+
+        assert_eq!(parameters["caller_uid"], 1000);
+    }
+}
