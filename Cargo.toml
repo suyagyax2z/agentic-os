@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/agent-ipc", "crates/mock-agentd", "crates/agentctl"]
+members = ["crates/agent-ipc", "crates/mock-agentd", "crates/agentctl", "crates/agent-dbus"]
 
 [workspace.package]
 edition = "2024"
