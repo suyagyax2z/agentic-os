@@ -460,4 +460,37 @@ mod tests {
 
         assert!(matches!(result, Err(ServerError::TaskMismatch)));
     }
+
+    struct HangingExecutor;
+
+    impl ToolExecutor for HangingExecutor {
+        fn execute<'a>(&'a self, _name: &'a str, _arguments: Value) -> ToolFuture<'a> {
+            Box::pin(std::future::pending())
+        }
+    }
+
+    #[tokio::test]
+    async fn hanging_tool_times_out_and_is_audited() {
+        use crate::audit::AuditReason;
+
+        let mut fixture = Fixture::new();
+        fixture.gate = fixture
+            .gate
+            .with_execution_timeout(Duration::from_millis(50));
+        let server = GatewayServer::new(
+            &fixture.registry,
+            &fixture.gate,
+            &fixture.sink,
+            &HangingExecutor,
+        );
+        let call = r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"weather","arguments":{"city":"Panauti"}}}"#;
+
+        let responses = exchange(&server, &[INIT, READY, call]).await;
+        assert_eq!(responses[1]["result"]["isError"], true);
+
+        let log = String::from_utf8(fixture.sink.into_inner().unwrap()).unwrap();
+        let last: Value = serde_json::from_str(log.lines().last().unwrap()).unwrap();
+        let expected = serde_json::to_value(AuditReason::ExecutionTimedOut).unwrap();
+        assert_eq!(last["reason"], expected);
+    }
 }

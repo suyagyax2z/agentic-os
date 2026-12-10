@@ -132,7 +132,9 @@ Tests must cover:
 
 - Socket mode 0600 under the gateway's UID does not yet let an agent with a
   different UID connect. Ownership handover is undecided.
-- Tool execution has no time limit.
+- Tool execution is abandoned after 60 seconds. This does not undo side
+  effects or stop work the tool started elsewhere, and cannot interrupt a
+  handler that blocks without yielding.
 - Each socket serves at most four connections at once. Reads and writes time
   out after 300 seconds.
 - Requests on one connection are handled one at a time.

@@ -19,6 +19,9 @@ pub enum ToolExecutionError {
 
     /// The execution handler failed.
     Failed,
+
+    /// The execution handler did not finish in time.
+    TimedOut,
 }
 
 /// Executes tools after the gateway has authorized and validated the call.

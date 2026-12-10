@@ -80,6 +80,7 @@ pub enum GateError {
 /// Coordinates tool registration checks, authorization, schema validation,
 /// and mandatory audit recording.
 pub struct ToolCallGate {
+    execution_timeout: std::time::Duration,
     registry: ToolRegistry,
     policy: PolicyEngine,
 }
@@ -87,7 +88,17 @@ pub struct ToolCallGate {
 impl ToolCallGate {
     /// Create a gate using a tool registry and trusted policy configuration.
     pub fn new(registry: ToolRegistry, policy: PolicyEngine) -> Self {
-        Self { registry, policy }
+        Self {
+            registry,
+            policy,
+            execution_timeout: std::time::Duration::from_secs(60),
+        }
+    }
+
+    /// Override how long a tool may run.
+    pub fn with_execution_timeout(mut self, limit: std::time::Duration) -> Self {
+        self.execution_timeout = limit;
+        self
     }
 
     /// Return registered tool descriptions without exposing registry mutation.
@@ -180,7 +191,10 @@ impl ToolCallGate {
     ) -> Result<Value, GateError> {
         self.validate_call_with_audit(task, context, tool_name, &arguments, audit_sink)?;
 
-        let execution_result = executor.execute(tool_name, arguments).await;
+        let execution = executor.execute(tool_name, arguments);
+        let execution_result = tokio::time::timeout(self.execution_timeout, execution)
+            .await
+            .unwrap_or(Err(ToolExecutionError::TimedOut));
 
         let (result, reason) = match &execution_result {
             Ok(_) => (AuditResult::Executed, AuditReason::ExecutionSucceeded),
@@ -188,6 +202,9 @@ impl ToolCallGate {
                 AuditResult::ExecutionFailed,
                 AuditReason::ExecutorUnavailable,
             ),
+            Err(ToolExecutionError::TimedOut) => {
+                (AuditResult::ExecutionFailed, AuditReason::ExecutionTimedOut)
+            }
             Err(ToolExecutionError::Failed) => {
                 (AuditResult::ExecutionFailed, AuditReason::ExecutionError)
             }

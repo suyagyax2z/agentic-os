@@ -32,6 +32,7 @@ pub enum AuditReason {
     ExecutionSucceeded,
     ExecutionError,
     ExecutorUnavailable,
+    ExecutionTimedOut,
     InternalError,
 }
 
