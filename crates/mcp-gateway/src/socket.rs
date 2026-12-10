@@ -116,6 +116,7 @@ impl SocketDirectory {
         }
 
         Ok(TaskSocket {
+            task_id: task_id.to_owned(),
             listener: Some(listener),
             path: socket_path,
             device_id,
@@ -127,6 +128,7 @@ impl SocketDirectory {
 /// A socket whose filesystem entry is cleaned up when dropped.
 #[derive(Debug)]
 pub struct TaskSocket {
+    task_id: String,
     listener: Option<UnixListener>,
     path: PathBuf,
     device_id: u64,
@@ -134,6 +136,11 @@ pub struct TaskSocket {
 }
 
 impl TaskSocket {
+    /// The only task allowed to use this socket.
+    pub fn task_id(&self) -> &str {
+        &self.task_id
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }

@@ -130,8 +130,6 @@ Tests must cover:
 
 ## Known limitations
 
-- A task socket is not yet bound to its task: any registered peer that can
-  open it is accepted under its own registration.
 - Socket mode 0600 under the gateway's UID does not yet let an agent with a
   different UID connect. Ownership handover is undecided.
 - Tool execution has no time limit.

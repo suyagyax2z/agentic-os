@@ -16,6 +16,10 @@ pub struct VerifiedTaskIdentity {
 }
 
 impl VerifiedTaskIdentity {
+    pub(crate) fn task_id(&self) -> &str {
+        &self.task_id
+    }
+
     /// Create an identity from a trusted server-side registration.
     pub(crate) fn from_registered_task(task_id: impl Into<String>) -> Result<Self, PolicyError> {
         let task_id = task_id.into();

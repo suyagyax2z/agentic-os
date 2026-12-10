@@ -30,6 +30,7 @@ pub enum ServerError {
     Frame(FrameError),
     Serialize(serde_json::Error),
     Timeout,
+    TaskMismatch,
 }
 
 /// Serves authenticated MCP connections using trusted gateway components.
@@ -83,16 +84,24 @@ impl<'a> GatewayServer<'a> {
                 .map_err(ServerError::Accept)?;
 
             // A failed client must not stop the listening server.
-            if let Err(error) = self.handle_connection(stream).await {
+            if let Err(error) = self.handle_connection(stream, socket.task_id()).await {
                 eprintln!("mcp-gateway: connection ended: {error:?}");
             }
         }
     }
 
     /// Authenticate and serve one connection until EOF or a transport error.
-    pub async fn handle_connection(&self, mut stream: UnixStream) -> Result<(), ServerError> {
+    pub async fn handle_connection(
+        &self,
+        mut stream: UnixStream,
+        expected_task_id: &str,
+    ) -> Result<(), ServerError> {
         let (task, peer_context) = verify_peer(&stream, self.registry, "connection-bootstrap")
             .map_err(ServerError::Peer)?;
+
+        if task.task_id() != expected_task_id {
+            return Err(ServerError::TaskMismatch);
+        }
 
         let mut dispatcher = Dispatcher::new();
 
@@ -289,7 +298,7 @@ mod tests {
         };
 
         let (served, responses) = timeout(Duration::from_secs(5), async {
-            tokio::join!(server.handle_connection(stream), client_side)
+            tokio::join!(server.handle_connection(stream, "task-001"), client_side)
         })
         .await
         .expect("server test timed out");
@@ -354,7 +363,7 @@ mod tests {
 
         let result = timeout(
             Duration::from_secs(5),
-            fixture.server().handle_connection(stream),
+            fixture.server().handle_connection(stream, "task-001"),
         )
         .await
         .expect("server test timed out");
@@ -389,9 +398,12 @@ mod tests {
         let server = fixture.server().with_io_timeout(Duration::from_millis(50));
         let (_client, stream) = UnixStream::pair().unwrap();
 
-        let result = timeout(Duration::from_secs(5), server.handle_connection(stream))
-            .await
-            .expect("server test timed out");
+        let result = timeout(
+            Duration::from_secs(5),
+            server.handle_connection(stream, "task-001"),
+        )
+        .await
+        .expect("server test timed out");
 
         assert!(matches!(result, Err(ServerError::Timeout)));
     }
@@ -432,5 +444,20 @@ mod tests {
 
         assert_eq!(responses.len(), 1);
         assert_eq!(responses[0]["error"]["code"], INVALID_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn peer_cannot_use_another_tasks_socket() {
+        let fixture = Fixture::new();
+        let (_client, stream) = UnixStream::pair().unwrap();
+
+        let result = timeout(
+            Duration::from_secs(5),
+            fixture.server().handle_connection(stream, "task-002"),
+        )
+        .await
+        .expect("server test timed out");
+
+        assert!(matches!(result, Err(ServerError::TaskMismatch)));
     }
 }
