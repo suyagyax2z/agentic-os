@@ -22,7 +22,13 @@ validated, and audited before execution.
 - Create and manage task sockets from a trusted daemon-owned runtime directory.
 - Do not allow clients to choose or replace socket paths.
 - Use JSON-RPC 2.0 message envelopes.
-- Enforce a maximum message size of 1 MiB.
+- Frame each message with a 4-byte unsigned big-endian payload length,
+  followed by the UTF-8 encoded JSON payload.
+- Enforce a maximum payload size of 1 MiB, excluding the 4-byte header.
+- Reject zero-length and oversized frames before allocating the payload.
+- Treat a clean EOF between frames as connection closure; reject truncated
+  headers or payloads.
+- Send responses using the same length-prefixed framing.
 - Restrict socket permissions to the intended owner.
 - Do not trust task identity supplied in request parameters.
 
@@ -40,6 +46,14 @@ to be a standard MCP transport.
 - Reject connections that cannot be associated with a registered task.
 
 ### 3. Protocol operations
+
+#### Protocol compatibility
+
+- Use the MCP 2025-11-25 protocol version for the supported initialization lifecycle and message conventions.
+- Advertise the supported protocol version as `2025-11-25`.
+- Support only the capabilities and operations explicitly implemented by this gateway.
+- Do not claim compatibility with the MCP 2026-07-28 stateless protocol.
+- The Unix-socket transport remains an internal Agentic OS transport profile, not a standard MCP transport.
 
 The initial gateway supports:
 
@@ -77,7 +91,7 @@ Authorization failures must not execute the tool.
 - Require arguments to match the registered tool schema.
 - Reject malformed JSON and invalid parameters.
 - Reject unexpected fields when the schema does not allow them.
-- Enforce message-size and execution limits.
+- Enforce message-size limits.
 
 ### 7. Audit logging
 
@@ -113,6 +127,20 @@ Tests must cover:
 - Malformed messages
 - Oversized messages
 - Audit events for allowed and denied requests
+
+## Known limitations
+
+- A task socket is not yet bound to its task: any registered peer that can
+  open it is accepted under its own registration.
+- Socket mode 0600 under the gateway's UID does not yet let an agent with a
+  different UID connect. Ownership handover is undecided.
+- Tool execution has no time limit.
+- Each socket serves at most four connections at once. Reads and writes time
+  out after 300 seconds.
+- Requests on one connection are handled one at a time.
+- JSON-RPC batches are not supported. The type of `params` is not checked
+  for every method.
+- Connection errors go to stderr, not to structured logs.
 
 ## Consequences
 

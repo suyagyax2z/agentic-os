@@ -1,0 +1,12 @@
+[package]
+name = "mcp-gateway"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+jsonschema.workspace = true
+libc.workspace = true
+tokio = { workspace = true, features = ["time"] }
