@@ -162,6 +162,9 @@ durable across PID reuse.
 - JSON-RPC batches are not supported. The type of `params` is not checked
   for every method.
 - Connection errors go to stderr, not to structured logs.
+- Policy can be loaded from a JSON file (at most 64 KiB; invalid, empty or
+  unreadable files are errors). The loader checks content only, not the
+  file's owner or permissions, and policy is not reloaded at runtime.
 
 ## Consequences
 

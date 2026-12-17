@@ -7,7 +7,7 @@ use mcp_gateway::audit::JsonlAuditSink;
 use mcp_gateway::executor::{ToolExecutor, ToolFuture};
 use mcp_gateway::frame::{read_frame, write_frame};
 use mcp_gateway::gate::ToolCallGate;
-use mcp_gateway::policy::{PolicyEngine, ToolPermission};
+use mcp_gateway::policy::PolicyEngine;
 use mcp_gateway::registry::ToolRegistry;
 use mcp_gateway::server::GatewayServer;
 use mcp_gateway::socket::SocketDirectory;
@@ -59,10 +59,13 @@ async fn main() {
             }),
         )
         .unwrap();
-    let policy = PolicyEngine::new([ToolPermission {
-        task_id: "demo-task".into(),
-        tool_name: "weather".into(),
-    }]);
+    let policy_path = std::env::temp_dir().join(format!("mcp-demo-{pid}.policy.json"));
+    fs::write(
+        &policy_path,
+        r#"{"permissions":[{"task_id":"demo-task","tool_name":"weather"}]}"#,
+    )
+    .unwrap();
+    let policy = PolicyEngine::from_file(&policy_path).expect("policy file must load");
     let gate = ToolCallGate::new(tools, policy);
     let sink = JsonlAuditSink::new(File::create(&audit_path).unwrap());
 
@@ -126,4 +129,5 @@ async fn main() {
     drop(socket);
     let _ = fs::remove_dir(&dir_path);
     let _ = fs::remove_file(&audit_path);
+    let _ = fs::remove_file(&policy_path);
 }
