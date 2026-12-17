@@ -128,10 +128,31 @@ Tests must cover:
 - Oversized messages
 - Audit events for allowed and denied requests
 
+## Proposed: agent socket ownership
+
+Status: proposed, not implemented.
+
+Each agent runs under its own UID, so a socket owned by the gateway's UID
+cannot be used by it. Proposed design:
+
+- A privileged helper (agentd-priv in the implementation guide, which does
+  not exist in this repository yet) creates each task socket.
+- The helper sets the socket owner to the agent's UID and the mode to 0600.
+- The socket lives in a directory that other UIDs cannot enter.
+- The existing checks stay as a second layer: kernel peer credentials, exact
+  match against the task registration, and binding of each socket to its task.
+- The gateway never runs as root and does not chown sockets itself.
+
+Open questions: how the helper hands the listening socket to the gateway,
+and how the gateway learns the agent's PID, since PID-based identity is not
+durable across PID reuse.
+
 ## Known limitations
 
-- Socket mode 0600 under the gateway's UID does not yet let an agent with a
-  different UID connect. Ownership handover is undecided.
+- Socket mode 0600 under the gateway's UID does not let an agent with a
+  different UID connect. The proposed fix is in "Proposed: agent socket
+  ownership" above and is not implemented. Until then, tests connect as the
+  same UID as the gateway.
 - Tool execution is abandoned after 60 seconds. This does not undo side
   effects or stop work the tool started elsewhere, and cannot interrupt a
   handler that blocks without yielding.
