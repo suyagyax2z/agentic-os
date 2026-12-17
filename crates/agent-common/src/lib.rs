@@ -1,6 +1,7 @@
 //! Shared types and errors for Agentic OS.
 
 use thiserror::Error;
+pub mod config;
 pub mod logging;
 
 /// Errors that are safe to show to a client.
