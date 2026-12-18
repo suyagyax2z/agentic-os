@@ -490,6 +490,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcp-fs"
+version = "0.1.0"
+dependencies = [
+ "rustix",
+]
+
+[[package]]
 name = "mcp-gateway"
 version = "0.1.0"
 dependencies = [
